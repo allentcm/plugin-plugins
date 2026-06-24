@@ -83,17 +83,45 @@ For removing plugins that are no longer needed (either because they're sunset or
 
 `old-name-plugin` will be autoremoved on the next update and will not be able to be installed with `mycli plugins:install old-name-plugin`.
 
+# Recipes
+
+Recipes let users combine multiple commands into a single, repeatable task — for
+example, "set every Jira ticket assigned to a user to Done". A recipe is a small
+JSON document that chains commands together with basic conditions, loops and
+JSON operations, and recipes can be imported and exported as plain files.
+
+```sh-session
+$ mycli recipe create close-user-tickets
+$ mycli recipe run close-user-tickets --var assignee=jdoe --dry-run
+$ mycli recipe export close-user-tickets --output ./close-user-tickets.json
+```
+
+See the [recipe guide](./docs/RECIPES.md) for the full syntax, step types and a
+worked example, and the `mycli recipe ...` commands below.
+
 # Commands
 
 <!-- commands -->
 
 - [`mycli plugins`](#mycli-plugins)
+- [`mycli plugins add PLUGIN`](#mycli-plugins-add-plugin)
 - [`mycli plugins:inspect PLUGIN...`](#mycli-pluginsinspect-plugin)
 - [`mycli plugins install PLUGIN`](#mycli-plugins-install-plugin)
 - [`mycli plugins link PATH`](#mycli-plugins-link-path)
+- [`mycli plugins remove [PLUGIN]`](#mycli-plugins-remove-plugin)
 - [`mycli plugins reset`](#mycli-plugins-reset)
 - [`mycli plugins uninstall [PLUGIN]`](#mycli-plugins-uninstall-plugin)
+- [`mycli plugins unlink [PLUGIN]`](#mycli-plugins-unlink-plugin)
 - [`mycli plugins update`](#mycli-plugins-update)
+- [`mycli recipe`](#mycli-recipe)
+- [`mycli recipe create NAME`](#mycli-recipe-create-name)
+- [`mycli recipe delete RECIPE`](#mycli-recipe-delete-recipe)
+- [`mycli recipe export RECIPE`](#mycli-recipe-export-recipe)
+- [`mycli recipe import PATH`](#mycli-recipe-import-path)
+- [`mycli recipe remove RECIPE`](#mycli-recipe-remove-recipe)
+- [`mycli recipe run RECIPE`](#mycli-recipe-run-recipe)
+- [`mycli recipe show RECIPE`](#mycli-recipe-show-recipe)
+- [`mycli recipe validate RECIPE`](#mycli-recipe-validate-recipe)
 
 ## `mycli plugins`
 
@@ -117,6 +145,53 @@ EXAMPLES
 ```
 
 _See code: [src/commands/plugins/index.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/plugins/index.ts)_
+
+## `mycli plugins add PLUGIN`
+
+Installs a plugin into mycli.
+
+```
+USAGE
+  $ mycli plugins add PLUGIN... [--json] [-f] [-h] [-s | -v]
+
+ARGUMENTS
+  PLUGIN...  Plugin to install.
+
+FLAGS
+  -f, --force    Force npm to fetch remote resources even if a local copy exists on disk.
+  -h, --help     Show CLI help.
+  -s, --silent   Silences npm output.
+  -v, --verbose  Show verbose npm output.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Installs a plugin into mycli.
+
+  Uses npm to install plugins.
+
+  Installation of a user-installed plugin will override a core plugin.
+
+  Use the MYCLI_NPM_LOG_LEVEL environment variable to set the npm loglevel.
+  Use the MYCLI_NPM_REGISTRY environment variable to set the npm registry.
+
+ALIASES
+  $ mycli plugins add
+
+EXAMPLES
+  Install a plugin from npm registry.
+
+    $ mycli plugins add myplugin
+
+  Install a plugin from a github url.
+
+    $ mycli plugins add https://github.com/someuser/someplugin
+
+  Install a plugin from a github slug.
+
+    $ mycli plugins add someuser/someplugin
+```
 
 ## `mycli plugins:inspect PLUGIN...`
 
@@ -225,6 +300,32 @@ EXAMPLES
 
 _See code: [src/commands/plugins/link.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/plugins/link.ts)_
 
+## `mycli plugins remove [PLUGIN]`
+
+Removes a plugin from the CLI.
+
+```
+USAGE
+  $ mycli plugins remove [PLUGIN...] [-h] [-v]
+
+ARGUMENTS
+  [PLUGIN...]  plugin to uninstall
+
+FLAGS
+  -h, --help     Show CLI help.
+  -v, --verbose
+
+DESCRIPTION
+  Removes a plugin from the CLI.
+
+ALIASES
+  $ mycli plugins unlink
+  $ mycli plugins remove
+
+EXAMPLES
+  $ mycli plugins remove myplugin
+```
+
 ## `mycli plugins reset`
 
 Remove all user-installed and linked plugins.
@@ -268,6 +369,32 @@ EXAMPLES
 
 _See code: [src/commands/plugins/uninstall.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/plugins/uninstall.ts)_
 
+## `mycli plugins unlink [PLUGIN]`
+
+Removes a plugin from the CLI.
+
+```
+USAGE
+  $ mycli plugins unlink [PLUGIN...] [-h] [-v]
+
+ARGUMENTS
+  [PLUGIN...]  plugin to uninstall
+
+FLAGS
+  -h, --help     Show CLI help.
+  -v, --verbose
+
+DESCRIPTION
+  Removes a plugin from the CLI.
+
+ALIASES
+  $ mycli plugins unlink
+  $ mycli plugins remove
+
+EXAMPLES
+  $ mycli plugins unlink myplugin
+```
+
 ## `mycli plugins update`
 
 Update installed plugins.
@@ -285,6 +412,265 @@ DESCRIPTION
 ```
 
 _See code: [src/commands/plugins/update.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/plugins/update.ts)_
+
+## `mycli recipe`
+
+List saved recipes.
+
+```
+USAGE
+  $ mycli recipe [--json]
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  List saved recipes.
+
+  List saved recipes.
+
+EXAMPLES
+  $ mycli recipe
+```
+
+_See code: [src/commands/recipe/index.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/recipe/index.ts)_
+
+## `mycli recipe create NAME`
+
+Scaffold a new recipe.
+
+```
+USAGE
+  $ mycli recipe create NAME [--json] [-d <value>] [-f]
+
+ARGUMENTS
+  NAME  Name for the new recipe.
+
+FLAGS
+  -d, --description=<value>  Description for the recipe.
+  -f, --force                Overwrite an existing recipe with the same name.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Scaffold a new recipe.
+
+  Creates a starter recipe in the recipe store that you can edit and run.
+
+EXAMPLES
+  $ mycli recipe create close-user-tickets
+
+  $ mycli recipe create close-user-tickets --description "Close all tickets for a user"
+```
+
+_See code: [src/commands/recipe/create.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/recipe/create.ts)_
+
+## `mycli recipe delete RECIPE`
+
+Remove a saved recipe.
+
+```
+USAGE
+  $ mycli recipe delete RECIPE [--json]
+
+ARGUMENTS
+  RECIPE  Name of the saved recipe to remove.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Remove a saved recipe.
+
+  Delete a recipe from the recipe store.
+
+ALIASES
+  $ mycli recipe delete
+
+EXAMPLES
+  $ mycli recipe delete close-user-tickets
+```
+
+## `mycli recipe export RECIPE`
+
+Export a recipe to a file.
+
+```
+USAGE
+  $ mycli recipe export RECIPE [--json] [-f] [-o <value>] [--stdout]
+
+ARGUMENTS
+  RECIPE  Name of the saved recipe to export.
+
+FLAGS
+  -f, --force           Overwrite the output file if it already exists.
+  -o, --output=<value>  Output file path. Defaults to ./<name>.json.
+      --stdout          Print the recipe to stdout instead of writing a file.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Export a recipe to a file.
+
+  Write a saved recipe to a JSON file so it can be shared or version-controlled.
+
+  With --stdout the recipe is printed instead of written to a file.
+
+EXAMPLES
+  $ mycli recipe export close-user-tickets
+
+  $ mycli recipe export close-user-tickets --output ./shared/close-user-tickets.json
+
+  $ mycli recipe export close-user-tickets --stdout
+```
+
+_See code: [src/commands/recipe/export.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/recipe/export.ts)_
+
+## `mycli recipe import PATH`
+
+Import a recipe from a file.
+
+```
+USAGE
+  $ mycli recipe import PATH [--json] [-f] [--name <value>]
+
+ARGUMENTS
+  PATH  Path to a recipe JSON file to import.
+
+FLAGS
+  -f, --force         Overwrite an existing recipe with the same name.
+      --name=<value>  Save the imported recipe under a different name.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Import a recipe from a file.
+
+  Import a recipe from a JSON file into the recipe store so it can be run by name.
+
+EXAMPLES
+  $ mycli recipe import ./close-user-tickets.json
+
+  $ mycli recipe import ./shared-recipe.json --name my-copy
+```
+
+_See code: [src/commands/recipe/import.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/recipe/import.ts)_
+
+## `mycli recipe remove RECIPE`
+
+Remove a saved recipe.
+
+```
+USAGE
+  $ mycli recipe remove RECIPE [--json]
+
+ARGUMENTS
+  RECIPE  Name of the saved recipe to remove.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Remove a saved recipe.
+
+  Delete a recipe from the recipe store.
+
+ALIASES
+  $ mycli recipe delete
+
+EXAMPLES
+  $ mycli recipe remove close-user-tickets
+```
+
+_See code: [src/commands/recipe/remove.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/recipe/remove.ts)_
+
+## `mycli recipe run RECIPE`
+
+Run a recipe: a sequence of commands chained with conditions, loops and JSON operations.
+
+```
+USAGE
+  $ mycli recipe run RECIPE [--json] [--dry-run] [--var <value>...]
+
+ARGUMENTS
+  RECIPE  Name of a saved recipe, or a path to a recipe file.
+
+FLAGS
+  --dry-run         Print the commands that would run without executing them.
+  --var=<value>...  Override a recipe variable (key=value). Repeatable. Values are parsed as JSON when possible.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Run a recipe: a sequence of commands chained with conditions, loops and JSON operations.
+
+  Each step runs a command, with optional conditions, loops and JSON operations between them.
+
+  Use --var to override the recipe's default variables, and --dry-run to preview the commands without running them.
+
+EXAMPLES
+  $ mycli recipe run close-user-tickets
+
+  $ mycli recipe run close-user-tickets --var assignee=jdoe
+
+  $ mycli recipe run ./my-recipe.json --dry-run
+```
+
+_See code: [src/commands/recipe/run.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/recipe/run.ts)_
+
+## `mycli recipe show RECIPE`
+
+Print a recipe definition.
+
+```
+USAGE
+  $ mycli recipe show RECIPE [--json]
+
+ARGUMENTS
+  RECIPE  Name of a saved recipe, or a path to a recipe file.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Print a recipe definition.
+
+  Print the full definition of a recipe.
+
+EXAMPLES
+  $ mycli recipe show close-user-tickets
+```
+
+_See code: [src/commands/recipe/show.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/recipe/show.ts)_
+
+## `mycli recipe validate RECIPE`
+
+Validate a recipe.
+
+```
+USAGE
+  $ mycli recipe validate RECIPE [--json]
+
+ARGUMENTS
+  RECIPE  Name of a saved recipe, or a path to a recipe file.
+
+GLOBAL FLAGS
+  --json  Format output as json.
+
+DESCRIPTION
+  Validate a recipe.
+
+  Check that a recipe is well-formed without running it.
+
+EXAMPLES
+  $ mycli recipe validate ./my-recipe.json
+```
+
+_See code: [src/commands/recipe/validate.ts](https://github.com/oclif/plugin-plugins/blob/5.4.78/src/commands/recipe/validate.ts)_
 
 <!-- commandsstop -->
 
